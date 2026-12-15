@@ -1,33 +1,27 @@
-self:
-{
+self: {
   config,
   lib,
   pkgs,
   ...
-}@args:
-let
+} @ args: let
   cfg = config.programs.dotshell;
-  osConfig = args.osConfig or { };
+  osConfig = args.osConfig or {};
   systemNiri = osConfig.programs.niri.enable or false;
-  json = pkgs.formats.json { };
+  json = pkgs.formats.json {};
   inherit (lib) mkOption types;
 
-  nullable =
-    type: description:
+  nullable = type: description:
     mkOption {
       type = types.nullOr type;
       default = null;
       inherit description;
     };
 
-  withoutNulls =
-    value:
-    if lib.isAttrs value then
-      lib.filterAttrs (_: v: v != null && v != { }) (lib.mapAttrs (_: withoutNulls) value)
-    else
-      value;
-in
-{
+  withoutNulls = value:
+    if lib.isAttrs value
+    then lib.filterAttrs (_: v: v != null && v != {}) (lib.mapAttrs (_: withoutNulls) value)
+    else value;
+in {
   options.programs.dotshell = {
     enable = lib.mkEnableOption "Dotshell, a Quickshell desktop shell for niri";
 
@@ -44,7 +38,10 @@ in
 
     niriPackage = mkOption {
       type = types.nullOr types.package;
-      default = if systemNiri then osConfig.programs.niri.package else null;
+      default =
+        if systemNiri
+        then osConfig.programs.niri.package
+        else null;
       defaultText = lib.literalMD "`osConfig.programs.niri.package` when the NixOS niri module is enabled, otherwise `null`";
       description = ''
         The niri whose `niri msg` the shell uses. It must match the running compositor,
@@ -82,7 +79,7 @@ in
     };
 
     plugins = mkOption {
-      default = { };
+      default = {};
       description = ''
         Plugins linked into `$XDG_CONFIG_HOME/dotshell/plugins/<name>`. The shell loads
         plugins when it starts; the user service restarts when this set changes.
@@ -96,7 +93,7 @@ in
             };
             settings = mkOption {
               type = json.type;
-              default = { };
+              default = {};
               description = "Written to the plugin's `config.json`. Keys set here win over the plugin's `settings.json`.";
             };
           };
@@ -105,7 +102,7 @@ in
     };
 
     settings = mkOption {
-      default = { };
+      default = {};
       description = ''
         Written to `$XDG_CONFIG_HOME/dotshell/config.json`. Unset options keep the
         shell's built-in defaults or the value chosen in the settings window; options
@@ -126,16 +123,16 @@ in
           power = {
             confirm =
               nullable
-                (types.listOf (
-                  types.enum [
-                    "lock"
-                    "suspend"
-                    "logout"
-                    "reboot"
-                    "poweroff"
-                  ]
-                ))
-                "Actions in the quick settings power row that fire only after a hold. An empty list turns the hold off.";
+              (types.listOf (
+                types.enum [
+                  "lock"
+                  "suspend"
+                  "logout"
+                  "reboot"
+                  "poweroff"
+                ]
+              ))
+              "Actions in the quick settings power row that fire only after a hold. An empty list turns the hold off.";
             holdMs = nullable types.ints.positive "How long those actions must be held, in milliseconds.";
           };
           polkitAgent = nullable types.bool "Register as the session's polkit authentication agent. Turn off when another agent runs.";
@@ -145,13 +142,13 @@ in
           '';
           wallpaperTransition =
             nullable
-              (types.enum [
-                "fade"
-                "wipe"
-                "circle"
-                "dots"
-              ])
-              "How a new wallpaper replaces the old one: a crossfade, a soft wipe from the left, a circle growing from the center, or dots growing outward from the center.";
+            (types.enum [
+              "fade"
+              "wipe"
+              "circle"
+              "dots"
+            ])
+            "How a new wallpaper replaces the old one: a crossfade, a soft wipe from the left, a circle growing from the center, or dots growing outward from the center.";
           wallpaperFolder = nullable types.str "Folder whose images the settings window offers as wallpapers (`~/` is expanded).";
           commands = {
             settings = nullable (types.listOf types.str) "Command run by the quick settings Settings button instead of opening the settings window.";
@@ -263,44 +260,48 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    assertions = lib.mapAttrsToList (name: _: {
-      assertion = builtins.match "[a-z][a-z0-9_]*" name != null;
-      message = "programs.dotshell.plugins.${name}: plugin names are lowercase letters, digits and underscores, starting with a letter.";
-    }) cfg.plugins;
+    assertions =
+      lib.mapAttrsToList (name: _: {
+        assertion = builtins.match "[a-z][a-z0-9_]*" name != null;
+        message = "programs.dotshell.plugins.${name}: plugin names are lowercase letters, digits and underscores, starting with a letter.";
+      })
+      cfg.plugins;
 
-    home.packages = [ cfg.package ];
+    home.packages = [cfg.package];
 
-    xdg.configFile = {
-      "dotshell/config.json".source = json.generate "dotshell-config.json" (withoutNulls cfg.settings);
-
-      "niri/dotshell/rules.kdl" = lib.mkIf cfg.niri.rules {
-        source = ../niri/rules.kdl;
-      };
-
-      "niri/dotshell/binds.kdl" = lib.mkIf cfg.niri.binds {
-        source = ../niri/binds.kdl;
-      };
-    }
-    // lib.concatMapAttrs (
-      name: plugin:
+    xdg.configFile =
       {
-        "dotshell/plugins/${name}" = {
-          inherit (plugin) source;
-          recursive = true;
+        "dotshell/config.json".source = json.generate "dotshell-config.json" (withoutNulls cfg.settings);
+
+        "niri/dotshell/rules.kdl" = lib.mkIf cfg.niri.rules {
+          source = ../niri/rules.kdl;
+        };
+
+        "niri/dotshell/binds.kdl" = lib.mkIf cfg.niri.binds {
+          source = ../niri/binds.kdl;
         };
       }
-      // lib.optionalAttrs (plugin.settings != { }) {
-        "dotshell/plugins/${name}/config.json".source =
-          json.generate "dotshell-plugin-${name}-config.json" plugin.settings;
-      }
-    ) cfg.plugins;
+      // lib.concatMapAttrs (
+        name: plugin:
+          {
+            "dotshell/plugins/${name}" = {
+              inherit (plugin) source;
+              recursive = true;
+            };
+          }
+          // lib.optionalAttrs (plugin.settings != {}) {
+            "dotshell/plugins/${name}/config.json".source =
+              json.generate "dotshell-plugin-${name}-config.json" plugin.settings;
+          }
+      )
+      cfg.plugins;
 
     systemd.user.services.dotshell = lib.mkIf cfg.systemd.enable {
       Unit = {
         Description = "Dotshell desktop shell";
-        PartOf = [ "graphical-session.target" ];
-        After = [ "graphical-session.target" ];
-        X-Restart-Triggers = lib.mkIf (cfg.plugins != { }) (
+        PartOf = ["graphical-session.target"];
+        After = ["graphical-session.target"];
+        X-Restart-Triggers = lib.mkIf (cfg.plugins != {}) (
           lib.mapAttrsToList (name: plugin: "${name}=${plugin.source}") cfg.plugins
         );
       };
@@ -308,7 +309,7 @@ in
         ExecStart = lib.getExe cfg.package;
         Restart = "on-failure";
       };
-      Install.WantedBy = [ "graphical-session.target" ];
+      Install.WantedBy = ["graphical-session.target"];
     };
   };
 }

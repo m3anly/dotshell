@@ -38,6 +38,7 @@ A new setting needs a default in `Config`, an option in `nix/home-manager.nix`, 
 ## Conventions
 
 - Write everything in English. No code comments; carry intent in names and structure.
+- Format Nix files with alejandra through `nix fmt .`; without a path it reads stdin.
 - Match the surrounding QML: `pragma ComponentBehavior: Bound`, `required property` in delegates, colors and sizes from `Theme`, motion from `Motion` and the animation types, `Motion.reduced` respected everywhere.
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary` in the imperative, with scopes such as `bar`, `launcher`, `clipboard`, `quicksettings`, `notifications`, `lock`, `osd`, `settings`, `services`, `nix`.
 - Keep commit messages short: a summary line under 72 characters, and a body only when the reason is not obvious, a few lines at most.
