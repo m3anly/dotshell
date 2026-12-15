@@ -92,7 +92,7 @@ in {
               description = "Directory with the plugin's `Plugin.qml` and other files, and an optional `overrides/` tree laid over the shell's files by path.";
             };
             settings = mkOption {
-              type = json.type;
+              inherit (json) type;
               default = {};
               description = "Written to the plugin's `config.json`. Keys set here win over the plugin's `settings.json`.";
             };
